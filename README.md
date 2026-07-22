@@ -15,16 +15,21 @@ Motore di prenotazione sale in TypeScript, eseguibile da terminale con persisten
 
 ## Configurazione UI
 
-La UI è controllata da due flag, lette da `.env` o dalle variabili d'ambiente e scritte in `ui/env.js` da `scripts/build-ui-env.js`:
+La UI è controllata da flag, lette da `.env` o dalle variabili d'ambiente e scritte in `ui/env.js` da `scripts/build-ui-env.js`:
 
 - `UI_USER_FACING=true` — nasconde il campo capacità e impedisce di creare nuove sale o modificare la capacità dalla UI; l'utente può prenotare solo sale già esistenti.
-- `UI_ROOM_LIST=true` — mostra un dropdown con le sale esistenti invece del campo testuale libero.
+- `UI_ROOM_LIST=true` — esporta la configurazione `roomList` per la UI (attualmente l'app mostra comunque la griglia delle sale).
 
 ```bash
-# esempio con entrambi i flag attivi (modalità utente con lista sale)
+# modalità utente con griglia sale attiva
 pnpm run ui
-# modifica .env per disabilitare i flag e riavvia il server
+# modifica .env o le variabili d'ambiente e riavvia per applicare i cambiamenti
 ```
+
+## Comportamento UI
+
+La UI carica e salva i dati tramite l'endpoint `/api/data` del server (`data/bookings.json`). Mostra una griglia delle sale esistenti con la relativa capacità (`K=n`); selezionando una sala vengono elencati gli slot liberi di un'ora e proposta la prenotazione più immediata. In caso di rifiuto, viene mostrato il prossimo slot libero disponibile.
+
 
 ## Comandi
 
@@ -40,8 +45,12 @@ pnpm run demo
 
 # CLI
 node dist/src/cli.js book --room R1 --start 9 --end 11
+node dist/src/cli.js book --room R1 --start 9 --end 11 --id my-id --capacity 2
 node dist/src/cli.js available --room R1 --start 11 --end 13
 node dist/src/cli.js next --room R1 --duration 2 --after 9
+node dist/src/cli.js get --id my-id
+node dist/src/cli.js list
+node dist/src/cli.js list --room R1
 node dist/src/cli.js capacity --room R1 --capacity 2
 
 # UI
@@ -51,11 +60,14 @@ pnpm run ui
 
 ## Struttura
 
-- `src/engine.ts` — core BookingEngine (fasi 1-3).
-- `src/store.ts` — persistenza JSON.
-- `src/cli.ts` — CLI con parametri.
-- `src/main.ts` — scenari di test in memoria.
-- `ui/index.html`, `ui/style.css`, `ui/app.js` — UI web con localStorage.
+- `src/engine.ts` — core `BookingEngine` con prenotazioni, disponibilità, controllo capacità e prossimo slot libero.
+- `src/types.ts` — interfacce e tipi condivisi.
+- `src/store.ts` — persistenza JSON su `data/bookings.json`.
+- `src/cli.ts` — CLI completo.
+- `src/main.ts` — scenari dimostrativi in memoria.
+- `scripts/build-ui-env.js` — genera `ui/env.js` da `.env` o variabili d'ambiente.
+- `scripts/server.js` — server Node statico + endpoint `/api/data`.
+- `ui/index.html`, `ui/style.css`, `ui/app.js`, `ui/env.js` — UI web.
 
 ## Scala (Fase 4)
 
