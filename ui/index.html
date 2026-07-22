@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking Engine</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <h1>Booking Engine</h1>
+
+  <section id="status" class="status"></section>
+
+  <section id="rooms" class="rooms">
+    <h2>Sale disponibili</h2>
+    <div id="room-grid" class="room-grid"></div>
+    <p id="room-count" class="room-count"></p>
+    <div id="slot-suggestion" class="slot-suggestion" style="display: none;"></div>
+  </section>
+
+  <form id="book-form" class="form">
+    <input type="hidden" id="selected-room" value="">
+    <input type="number" id="start" min="0" max="23" placeholder="Inizio" required>
+    <input type="number" id="end" min="0" max="23" placeholder="Fine" required>
+    <input type="number" id="capacity" min="1" placeholder="Capacità K (default 1)">
+    <button type="submit">Prenota</button>
+  </form>
+
+  <h2 id="slots-heading">Slot disponibili</h2>
+  <p id="empty" class="empty">Seleziona una sala per visualizzare gli slot disponibili</p>
+  <ul id="available-slots" class="slots-list"></ul>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

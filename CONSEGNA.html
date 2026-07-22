@@ -1,0 +1,100 @@
+<!DOCTYPE html []>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="author" content="MarkdownViewer++" />
+    <title>CONSEGNA.md</title>
+    <style type="text/css">
+            
+/* Avoid page breaks inside the most common attributes, especially for exports (i.e. PDF) */
+td, h1, h2, h3, h4, h5, p, ul, ol, li {
+    page-break-inside: avoid; 
+}
+
+        </style>
+  </head>
+  <body>
+    <h1 id="esercizio-pratico-booking-engine">Esercizio pratico — "Booking Engine"</h1>
+    <p>Grazie del tempo. Come sempre: <strong>non è una gara a finire</strong> e non ci aspettiamo che tu completi tutte
+le fasi. Sono a <strong>difficoltà crescente</strong> apposta — arriva dove riesci, fatto bene. Ci interessa <em>come
+ragioni, come progetti e come verifichi</em>.</p>
+    <h2 id="regole">Regole</h2>
+    <ul>
+      <li>
+        <strong>Qualsiasi linguaggio</strong> tu preferisca.</li>
+      <li>
+        <strong>Nessuna "sistemistica":</strong> non serve database, server, Docker o altro. È un <strong>singolo programma
+che gira da terminale</strong> — un <code>main()</code> che chiama i metodi e stampa i risultati. Gli input te li
+passiamo via codice o file. Tutto <strong>in memoria</strong>.</li>
+      <li>
+        <strong>Puoi usare l'AI</strong> (Claude Code, ecc.): vogliamo vedere come la guidi e come verifichi ciò che
+produce. Se una parte te l'ha scritta l'AI, assicurati di <strong>capirla</strong> — al debrief te la faremo
+spiegare e simulare a mano.</li>
+      <li>Tempo indicativo: <strong>~2 ore</strong>. Se ti fermi prima va bene. Scrivi 2 righe sulle scelte di design.</li>
+    </ul>
+    <h2 id="contesto">Contesto</h2>
+    <p>Costruisci il motore di prenotazione di sale (o postazioni). Delle <strong>Room</strong> possono essere prenotate
+tramite <strong>Booking</strong>. Un Booking ha: <code>id</code>, <code>roomId</code>, <code>start</code>, <code>end</code> (i tempi sono numeri interi — es.
+minuti o ore dall'inizio della giornata; non ti serve gestire date reali).</p>
+    <hr />
+    <h3 id="fase-1-modello-base">Fase 1 — Modello base</h3>
+    <p>Progetta le strutture e implementa:</p>
+    <ol>
+      <li>
+        <code>book(booking)</code> — aggiunge una prenotazione</li>
+      <li>
+        <code>getBooking(id)</code> — restituisce una prenotazione dato l'id</li>
+      <li>
+        <code>getBookingsByRoom(roomId)</code> — tutte le prenotazioni di una sala</li>
+    </ol>
+    <h3 id="fase-2-disponibilita">Fase 2 — Disponibilità</h3>
+    <ol>
+      <li>
+        <code>isAvailable(roomId, start, end)</code> — <code>true</code> se <strong>nessuna</strong> prenotazione esistente di quella sala si
+sovrappone all'intervallo <code>[start, end)</code></li>
+      <li>
+        <code>book()</code> deve <strong>rifiutare</strong> una prenotazione che si sovrappone a una esistente</li>
+      <li>
+        <code>nextFreeSlot(roomId, duration, after)</code> — il <strong>primo</strong> orario di inizio <code>&gt;= after</code> per cui esiste
+uno slot libero lungo <code>duration</code></li>
+    </ol>
+    <p>
+      <strong>Esempio</strong> — Sala R1 con prenotazioni B1 <code>[9, 11)</code> e B2 <code>[13, 14)</code>:</p>
+    <pre>
+      <code>isAvailable(R1, 11, 13)          → true   (sta nel buco tra B1 e B2)
+isAvailable(R1, 10, 12)          → false  (si sovrappone a B1)
+nextFreeSlot(R1, duration=2, after=9)  → 11   ([9,11) è occupato, [11,13) è libero)
+nextFreeSlot(R1, duration=3, after=9)  → 14   ([11,14) tocca B2, [14,17) è libero)
+</code>
+    </pre>
+    <h3 id="fase-3-capacita-della-sala">Fase 3 — Capacità della sala</h3>
+    <p>Ora ogni sala ha <strong>K postazioni</strong>: può reggere fino a <strong>K prenotazioni simultanee</strong>. <code>book()</code> accetta
+solo se, in <strong>ogni istante</strong> di <code>[start, end)</code>, il numero di prenotazioni contemporanee non supera K.</p>
+    <p>
+      <strong>Esempio</strong> — Sala R1 con K=2, esistenti B1 <code>[9, 12)</code> e B2 <code>[10, 13)</code>:</p>
+    <pre>
+      <code>book(B3 = [11, 14))  → RIFIUTATA   (in [11,12) sarebbero contemporanee B1,B2,B3 = 3 &gt; 2)
+book(B3 = [12, 14))  → ACCETTATA   (max contemporanee = 2: B2,B3 in [12,13))
+</code>
+    </pre>
+    <h3 id="fase-4-facoltativa-stretch-scala">Fase 4 — (Facoltativa, "stretch") Scala</h3>
+    <p>Se arrivi qui, ragiona (anche solo a parole): con <strong>10 milioni</strong> di prenotazioni, <code>isAvailable</code>,
+<code>nextFreeSlot</code> e il controllo di capacità reggono? Cosa cambieresti per non farli diventare O(n) a
+ogni chiamata?</p>
+    <h3 id="fase-fe-facoltativa-un-pezzetto-di-interfaccia">Fase FE — (Facoltativa) Un pezzetto di interfaccia</h3>
+    <p>Se te la cavi anche lato client: una <strong>UI minima</strong> (qualsiasi framework o vanilla) che mostra le
+prenotazioni di una sala, un form per richiederne una nuova e l'esito (accettata / rifiutata + perché).
+<strong>Mocka il motore in memoria</strong> — niente vero server. Gestisci gli stati: <strong>vuoto</strong> (nessuna
+prenotazione), <strong>errore/rifiuto</strong>, ed eventuale <strong>caricamento</strong>.</p>
+    <hr />
+    <h2 id="cosa-guarderemo-insieme-dopo">Cosa guarderemo insieme dopo</h2>
+    <ul>
+      <li>Come hai <strong>modellato</strong> il problema e perché.</li>
+      <li>I <strong>casi limite</strong>: una prenotazione che finisce alle 11 e una che inizia alle 11 <strong>si sovrappongono
+o no?</strong> (decidi e dichiaralo). Slot vuoto, <code>nextFreeSlot</code> quando non c'è spazio, capacità al limite esatto.</li>
+      <li>Cosa <strong>non ti sei fidato</strong> di accettare dall'AI e come l'hai verificato.</li>
+      <li>Dove il tuo codice <strong>si romperebbe</strong> a volumi reali.</li>
+    </ul>
+    <p>Buon lavoro — e divertiti. 🙂</p>
+  </body>
+</html>

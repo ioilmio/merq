@@ -1,0 +1,16 @@
+{
+  "name": "booking-engine",
+  "version": "1.0.0",
+  "type": "module",
+  "packageManager": "pnpm@11.10.0",
+  "scripts": {
+    "build": "tsc",
+    "cli": "node dist/src/cli.js",
+    "demo": "node dist/src/main.js",
+    "ui": "node scripts/build-ui-env.js && node scripts/server.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.0"
+  }
+}
