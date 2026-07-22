@@ -59,7 +59,7 @@ function formatSlot(start, end) {
   return `${String(start).padStart(2, '0')}:00 - ${String(end).padStart(2, '0')}:00`;
 }
 
-function getAvailableSlots(roomId, duration = 1) {
+function getAvailableSlots(roomId, duration) {
   const slots = [];
   let after = 9;
   while (after <= 23 - duration) {
@@ -69,6 +69,79 @@ function getAvailableSlots(roomId, duration = 1) {
     after = slot + 1;
   }
   return slots;
+}
+
+function getDurationFromInputs() {
+  const start = Number(startInput.value);
+  const end = Number(endInput.value);
+  if (Number.isInteger(start) && Number.isInteger(end) && end > start) {
+    return end - start;
+  }
+  return 1;
+}
+
+function renderSuggestion() {
+  slotSuggestionEl.style.display = 'none';
+  slotSuggestionEl.innerHTML = '';
+
+  if (!selectedRoomId) return;
+
+  const duration = getDurationFromInputs();
+  const slot = engine.nextFreeSlot(selectedRoomId, duration, 9);
+
+  if (slot === null) {
+    slotSuggestionEl.style.display = 'block';
+    slotSuggestionEl.innerHTML = '<span class="slot-empty">Nessuno slot libero disponibile</span>';
+    return;
+  }
+
+  const pill = document.createElement('button');
+  pill.type = 'button';
+  pill.className = 'slot-pill';
+  pill.textContent = `Prenota subito: ${formatSlot(slot, slot + duration)}`;
+  pill.addEventListener('click', () => {
+    startInput.value = slot;
+    endInput.value = slot + duration;
+    updateSlots();
+  });
+
+  slotSuggestionEl.style.display = 'block';
+  slotSuggestionEl.appendChild(pill);
+}
+
+function renderSlots() {
+  slotsListEl.innerHTML = '';
+
+  if (!selectedRoomId) {
+    emptyEl.style.display = 'block';
+    emptyEl.textContent = 'Seleziona una sala per visualizzare gli slot disponibili';
+    return;
+  }
+
+  const duration = getDurationFromInputs();
+  const slots = getAvailableSlots(selectedRoomId, duration);
+
+  if (slots.length === 0) {
+    emptyEl.style.display = 'block';
+    emptyEl.textContent = 'Nessuno slot libero per questa sala';
+  } else {
+    emptyEl.style.display = 'none';
+    for (const start of slots) {
+      const li = document.createElement('li');
+      li.textContent = formatSlot(start, start + duration);
+      li.addEventListener('click', () => {
+        startInput.value = start;
+        endInput.value = start + duration;
+        updateSlots();
+      });
+      slotsListEl.appendChild(li);
+    }
+  }
+}
+
+function updateSlots() {
+  renderSlots();
+  renderSuggestion();
 }
 
 function renderRooms() {
@@ -95,7 +168,8 @@ function renderRooms() {
     btn.addEventListener('click', () => {
       selectedRoomId = room.id;
       selectedRoomInput.value = room.id;
-      render();
+      updateSlots();
+      renderRooms();
     });
     roomGrid.appendChild(btn);
   }
@@ -112,33 +186,6 @@ function renderRooms() {
   }
 }
 
-function updateSlotSuggestion() {
-  slotSuggestionEl.style.display = 'none';
-  slotSuggestionEl.innerHTML = '';
-
-  if (!selectedRoomId) return;
-
-  const slot = engine.nextFreeSlot(selectedRoomId, 1, 9);
-
-  if (slot === null) {
-    slotSuggestionEl.style.display = 'block';
-    slotSuggestionEl.innerHTML = '<span class="slot-empty">Nessuno slot libero disponibile</span>';
-    return;
-  }
-
-  const pill = document.createElement('button');
-  pill.type = 'button';
-  pill.className = 'slot-pill';
-  pill.textContent = `Prenota subito: ${formatSlot(slot, slot + 1)}`;
-  pill.addEventListener('click', () => {
-    startInput.value = slot;
-    endInput.value = slot + 1;
-  });
-
-  slotSuggestionEl.style.display = 'block';
-  slotSuggestionEl.appendChild(pill);
-}
-
 function initUi() {
   if (UI_CONFIG.userFacing) {
     capacityInput.style.display = 'none';
@@ -150,35 +197,8 @@ function initUi() {
 }
 
 function render() {
-  slotsListEl.innerHTML = '';
-
-  if (!selectedRoomId) {
-    emptyEl.style.display = 'block';
-    emptyEl.textContent = 'Seleziona una sala per visualizzare gli slot disponibili';
-    renderRooms();
-    return;
-  }
-
-  const slots = getAvailableSlots(selectedRoomId, 1);
-
-  if (slots.length === 0) {
-    emptyEl.style.display = 'block';
-    emptyEl.textContent = 'Nessuno slot libero per questa sala';
-  } else {
-    emptyEl.style.display = 'none';
-    for (const start of slots) {
-      const li = document.createElement('li');
-      li.textContent = formatSlot(start, start + 1);
-      li.addEventListener('click', () => {
-        startInput.value = start;
-        endInput.value = start + 1;
-      });
-      slotsListEl.appendChild(li);
-    }
-  }
-
+  updateSlots();
   renderRooms();
-  updateSlotSuggestion();
 }
 
 form.addEventListener('submit', (e) => {
@@ -242,13 +262,16 @@ form.addEventListener('submit', (e) => {
     }
 
     await saveData();
-    render();
     if (result.success) {
       startInput.value = '';
       endInput.value = '';
     }
+    render();
   }, 250);
 });
+
+startInput.addEventListener('input', updateSlots);
+endInput.addEventListener('input', updateSlots);
 
 async function bootstrap() {
   await loadData();
